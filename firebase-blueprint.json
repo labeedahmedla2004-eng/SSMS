@@ -1,0 +1,490 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account, RBAC role, and residential/commercial or technician profile metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["CUSTOMER", "TECHNICIAN", "MANAGER", "ACCOUNTANT", "ADMINISTRATOR"] },
+        "customerType": { "type": "string", "enum": ["RESIDENTIAL", "COMMERCIAL"] },
+        "companyName": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "technicianType": { "type": "string", "enum": ["EMPLOYED", "FREELANCE"] },
+        "skills": { "type": "array" },
+        "available": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "role", "customerType", "available", "active", "createdAt", "updatedAt"]
+    },
+    "CustomerAddress": {
+      "title": "CustomerAddress",
+      "description": "Saved residential or commercial service location for a customer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "street": { "type": "string" },
+        "city": { "type": "string" },
+        "notes": { "type": "string" },
+        "defaultAddress": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "street", "city", "defaultAddress", "createdAt", "updatedAt"]
+    },
+    "CustomerAppliance": {
+      "title": "CustomerAppliance",
+      "description": "Customer appliance record with brand, model, serial number, and warranty details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["REFRIGERATOR", "WASHING_MACHINE", "DRYER", "DISHWASHER", "OVEN", "MICROWAVE", "OTHER"] },
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "serialNumber": { "type": "string" },
+        "purchaseDate": { "type": "string" },
+        "warrantyProvider": { "type": "string" },
+        "warrantyExpiry": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "brand", "model", "serialNumber", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Staff-managed residential or commercial customer record.",
+      "type": "object",
+      "properties": {
+        "linkedUserId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "customerType": { "type": "string", "enum": ["RESIDENTIAL", "COMMERCIAL"] },
+        "companyName": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "primaryAddress": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "customerType", "phone", "primaryAddress", "staffUids", "createdAt", "updatedAt"]
+    },
+    "TechnicianProfile": {
+      "title": "TechnicianProfile",
+      "description": "Non-PII directory of employed and freelance technicians with skills and availability.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "technicianType": { "type": "string", "enum": ["EMPLOYED", "FREELANCE"] },
+        "skills": { "type": "array" },
+        "phone": { "type": "string" },
+        "available": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "technicianType", "skills", "available", "active", "staffUids", "createdAt", "updatedAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Appliance repair or plumbing service catalogue entry.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["APPLIANCE_REPAIR", "PLUMBING"] },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "baseFee": { "type": "number" },
+        "estimatedDurationMins": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "name", "description", "baseFee", "estimatedDurationMins", "active", "staffUids", "createdAt", "updatedAt"]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "Customer self-booking or staff-created service request.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerType": { "type": "string", "enum": ["RESIDENTIAL", "COMMERCIAL"] },
+        "serviceCategory": { "type": "string", "enum": ["APPLIANCE_REPAIR", "PLUMBING"] },
+        "serviceId": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "applianceId": { "type": "string" },
+        "applianceSummary": { "type": "string" },
+        "plumbingLocation": { "type": "string" },
+        "plumbingFixtureType": { "type": "string" },
+        "urgency": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "EMERGENCY"] },
+        "description": { "type": "string" },
+        "serviceAddress": { "type": "string" },
+        "preferredSlot": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "APPROVED", "CONVERTED_TO_JOB", "REJECTED", "CANCELLED"] },
+        "reviewNotes": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "linkedJobId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "customerId", "customerName", "customerType", "serviceCategory", "serviceId", "serviceName", "urgency", "description", "serviceAddress", "preferredSlot", "status", "createdByUid", "staffUids", "createdAt", "updatedAt"]
+    },
+    "WorkOrderJob": {
+      "title": "WorkOrderJob",
+      "description": "Work order job converted from an approved request and assigned to technician(s).",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string" },
+        "requestId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "serviceCategory": { "type": "string", "enum": ["APPLIANCE_REPAIR", "PLUMBING"] },
+        "serviceName": { "type": "string" },
+        "serviceAddress": { "type": "string" },
+        "applianceId": { "type": "string" },
+        "applianceSummary": { "type": "string" },
+        "description": { "type": "string" },
+        "scheduledSlot": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "PENDING", "ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "WAITING_FOR_PARTS", "COMPLETED", "INVOICED", "PAID", "CANCELLED"] },
+        "assignedTechnicianUids": { "type": "array" },
+        "assignedTechnicianNames": { "type": "array" },
+        "assignmentAcknowledged": { "type": "boolean" },
+        "diagnosisNotes": { "type": "string" },
+        "workPerformed": { "type": "string" },
+        "holdReason": { "type": "string" },
+        "completionSummary": { "type": "string" },
+        "laborCost": { "type": "number" },
+        "partsTotalCost": { "type": "number" },
+        "attachmentLabels": { "type": "array" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "requestId", "customerId", "customerName", "customerPhone", "serviceCategory", "serviceName", "serviceAddress", "description", "scheduledSlot", "status", "assignedTechnicianUids", "assignedTechnicianNames", "assignmentAcknowledged", "laborCost", "partsTotalCost", "attachmentLabels", "staffUids", "createdAt", "updatedAt"]
+    },
+    "JobStatusHistory": {
+      "title": "JobStatusHistory",
+      "description": "Audit trail of job status transitions.",
+      "type": "object",
+      "properties": {
+        "fromStatus": { "type": "string" },
+        "toStatus": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "note": { "type": "string" },
+        "customerId": { "type": "string" },
+        "assignedTechnicianUids": { "type": "array" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromStatus", "toStatus", "actorUid", "actorName", "note", "customerId", "assignedTechnicianUids", "staffUids", "createdAt"]
+    },
+    "JobPartUsage": {
+      "title": "JobPartUsage",
+      "description": "Spare parts consumed on a specific job.",
+      "type": "object",
+      "properties": {
+        "partId": { "type": "string" },
+        "partName": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "unitPrice": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "recordedByUid": { "type": "string" },
+        "customerId": { "type": "string" },
+        "assignedTechnicianUids": { "type": "array" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["partId", "partName", "quantity", "unitPrice", "totalPrice", "recordedByUid", "customerId", "assignedTechnicianUids", "staffUids", "createdAt"]
+    },
+    "SparePart": {
+      "title": "SparePart",
+      "description": "Inventory spare part with stock levels and unit pricing.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["APPLIANCE_PART", "PLUMBING_PART", "CONSUMABLE"] },
+        "quantityOnHand": { "type": "integer" },
+        "minimumStock": { "type": "integer" },
+        "unitCost": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "active": { "type": "boolean" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sku", "name", "description", "category", "quantityOnHand", "minimumStock", "unitCost", "unitPrice", "active", "staffUids", "createdAt", "updatedAt"]
+    },
+    "InventoryTransaction": {
+      "title": "InventoryTransaction",
+      "description": "Immutable stock movement record.",
+      "type": "object",
+      "properties": {
+        "partId": { "type": "string" },
+        "partName": { "type": "string" },
+        "transactionType": { "type": "string", "enum": ["PURCHASE", "JOB_USAGE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"] },
+        "quantityDelta": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "jobId": { "type": "string" },
+        "note": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["partId", "partName", "transactionType", "quantityDelta", "balanceAfter", "note", "actorUid", "staffUids", "createdAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Parts and materials supplier record.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "category": { "type": "string" },
+        "active": { "type": "boolean" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "contactPerson", "phone", "email", "category", "active", "staffUids", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Customer invoice linked to an eligible job.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string" },
+        "jobId": { "type": "string" },
+        "jobReference": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "laborTotal": { "type": "number" },
+        "partsTotal": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "taxRatePercent": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "status": { "type": "string", "enum": ["DRAFT", "ISSUED", "PARTIALLY_PAID", "PAID", "OVERDUE", "VOID"] },
+        "lineItemsSummary": { "type": "array" },
+        "issuedByUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "jobId", "jobReference", "customerId", "customerName", "laborTotal", "partsTotal", "subtotal", "taxRatePercent", "taxAmount", "discountAmount", "totalAmount", "amountPaid", "outstandingBalance", "status", "lineItemsSummary", "issuedByUid", "staffUids", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Cash, bank transfer, or online payment transaction for an invoice.",
+      "type": "object",
+      "properties": {
+        "invoiceId": { "type": "string" },
+        "invoiceReference": { "type": "string" },
+        "jobId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["CASH", "BANK_TRANSFER", "ONLINE"] },
+        "status": { "type": "string", "enum": ["PENDING", "PENDING_VERIFICATION", "CONFIRMED", "FAILED", "REFUNDED"] },
+        "transactionReference": { "type": "string" },
+        "recordedByUid": { "type": "string" },
+        "verifiedByUid": { "type": "string" },
+        "note": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceId", "invoiceReference", "jobId", "customerId", "amount", "method", "status", "transactionReference", "recordedByUid", "staffUids", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Business expense record for parts, travel, tools, or freelance payouts.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["PARTS_PURCHASE", "FUEL_TRAVEL", "TOOLS", "FREELANCE_PAYOUT", "UTILITIES", "OTHER"] },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string" },
+        "description": { "type": "string" },
+        "receiptRef": { "type": "string" },
+        "approved": { "type": "boolean" },
+        "recordedByUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "amount", "expenseDate", "description", "approved", "recordedByUid", "staffUids", "createdAt", "updatedAt"]
+    },
+    "WarrantyClaim": {
+      "title": "WarrantyClaim",
+      "description": "Appliance or service warranty claim tracking.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string" },
+        "jobId": { "type": "string" },
+        "applianceId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "providerName": { "type": "string" },
+        "claimDetails": { "type": "string" },
+        "claimedAmount": { "type": "number" },
+        "approvedAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["DRAFT", "READY_TO_SUBMIT", "SUBMITTED", "PENDING", "APPROVED", "PARTIALLY_APPROVED", "REJECTED", "PAID", "CANCELLED"] },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "jobId", "customerId", "providerName", "claimDetails", "claimedAmount", "approvedAmount", "status", "staffUids", "createdAt", "updatedAt"]
+    },
+    "ServiceReview": {
+      "title": "ServiceReview",
+      "description": "Customer rating and feedback linked to a completed job.",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string" },
+        "jobReference": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "technicianNames": { "type": "array" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobId", "jobReference", "customerId", "customerName", "rating", "comment", "technicianNames", "staffUids", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification history scoped to user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["REQUEST", "JOB", "INVOICE", "PAYMENT", "SYSTEM"] },
+        "relatedId": { "type": "string" },
+        "seen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "category", "seen", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable operational and financial audit log.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "summary": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "actorRole", "action", "entityType", "entityId", "summary", "staffUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User accounts and RBAC roles."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/CustomerAddress" },
+      "description": "Customer service addresses."
+    },
+    "/users/{userId}/appliances/{applianceId}": {
+      "schema": { "$ref": "#/entities/CustomerAppliance" },
+      "description": "Customer registered appliances."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User in-app notifications."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Staff-managed customer directory."
+    },
+    "/technicians/{techId}": {
+      "schema": { "$ref": "#/entities/TechnicianProfile" },
+      "description": "Employed and freelance technician directory."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Appliance repair and plumbing service catalogue."
+    },
+    "/service_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ServiceRequest" },
+      "description": "Service requests from customers and staff bookings."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/WorkOrderJob" },
+      "description": "Work orders and technician execution records."
+    },
+    "/jobs/{jobId}/status_history/{entryId}": {
+      "schema": { "$ref": "#/entities/JobStatusHistory" },
+      "description": "Job status transition history."
+    },
+    "/jobs/{jobId}/job_parts/{jobPartId}": {
+      "schema": { "$ref": "#/entities/JobPartUsage" },
+      "description": "Parts consumed per job."
+    },
+    "/parts/{partId}": {
+      "schema": { "$ref": "#/entities/SparePart" },
+      "description": "Spare parts inventory."
+    },
+    "/inventory_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/InventoryTransaction" },
+      "description": "Immutable inventory transaction ledger."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Parts and materials suppliers."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Invoices for completed jobs."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Payment records and verification statuses."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Business expenses."
+    },
+    "/warranty_claims/{claimId}": {
+      "schema": { "$ref": "#/entities/WarrantyClaim" },
+      "description": "Warranty claims."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ServiceReview" },
+      "description": "Customer feedback and ratings."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit log entries."
+    }
+  }
+}

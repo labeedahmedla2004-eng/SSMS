@@ -1,0 +1,6 @@
+{
+  "name": "Smart Service Manager",
+  "description": "Integrated appliance repair and plumbing service management system for customers, technicians, managers, accountants, and administrators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
