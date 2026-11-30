@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Plumbing
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.domain.CustomerAddress
@@ -87,6 +89,7 @@ fun BookingAndRequestsScreen(
   onReviewRequest: (ServiceRequest, RequestStatus, String) -> Unit,
   onConvertToJob: (ServiceRequest, String, String, Double, List<TechnicianProfile>) -> Unit,
 ) {
+  val context = LocalContext.current
   var searchQuery by remember { mutableStateOf("") }
   var statusFilter by remember { mutableStateOf<RequestStatus?>(null) }
   var showBookingDialog by remember { mutableStateOf(false) }
@@ -217,29 +220,46 @@ fun BookingAndRequestsScreen(
                 )
               }
 
-              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (req.serviceAddress.isNotBlank()) {
+                  item {
+                    OutlinedButton(
+                      onClick = { openGoogleMapsQuery(context, req.serviceAddress) },
+                      modifier = Modifier.testTag("map_request_btn_${req.referenceCode}"),
+                    ) {
+                      Icon(Icons.Filled.Directions, contentDescription = "View on Google Maps")
+                      Text(" Map", modifier = Modifier.padding(start = 4.dp))
+                    }
+                  }
+                }
                 if (isStaff && req.statusEnum in setOf(RequestStatus.NEW, RequestStatus.UNDER_REVIEW)) {
-                  Button(
-                    onClick = { reviewTarget = req },
-                    modifier = Modifier.testTag("review_request_btn_${req.referenceCode}"),
-                  ) {
-                    Text("Review")
+                  item {
+                    Button(
+                      onClick = { reviewTarget = req },
+                      modifier = Modifier.testTag("review_request_btn_${req.referenceCode}"),
+                    ) {
+                      Text("Review")
+                    }
                   }
                 }
                 if (isStaff && req.statusEnum == RequestStatus.APPROVED) {
-                  Button(
-                    onClick = { convertTarget = req },
-                    modifier = Modifier.testTag("convert_job_btn_${req.referenceCode}"),
-                  ) {
-                    Icon(Icons.Filled.Build, contentDescription = null)
-                    Text(" Convert to Job", modifier = Modifier.padding(start = 4.dp))
+                  item {
+                    Button(
+                      onClick = { convertTarget = req },
+                      modifier = Modifier.testTag("convert_job_btn_${req.referenceCode}"),
+                    ) {
+                      Icon(Icons.Filled.Build, contentDescription = null)
+                      Text(" Convert to Job", modifier = Modifier.padding(start = 4.dp))
+                    }
                   }
                 }
                 if (!isStaff && req.statusEnum in setOf(RequestStatus.NEW, RequestStatus.UNDER_REVIEW)) {
-                  OutlinedButton(
-                    onClick = { onReviewRequest(req, RequestStatus.CANCELLED, "Cancelled by customer") },
-                  ) {
-                    Text("Cancel Request")
+                  item {
+                    OutlinedButton(
+                      onClick = { onReviewRequest(req, RequestStatus.CANCELLED, "Cancelled by customer") },
+                    ) {
+                      Text("Cancel Request")
+                    }
                   }
                 }
               }

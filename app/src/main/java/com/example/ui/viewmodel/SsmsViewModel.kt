@@ -1,8 +1,12 @@
 package com.example.ui.viewmodel
 
+import com.example.data.AiAndLocationRepository
 import com.example.data.AuthAndProfileRepository
+import com.example.data.GeoPoint
 import com.example.data.InventoryAndFinanceRepository
+import com.example.data.MapsGroundedAnswer
 import com.example.data.OperationsRepository
+import com.example.data.ServiceTriageAdvice
 import com.example.domain.AppNotification
 import com.example.domain.ApplianceCategory
 import com.example.domain.AuditLog
@@ -67,12 +71,28 @@ class SsmsViewModel(
   private val profileRepo: AuthAndProfileRepository,
   private val opsRepo: OperationsRepository,
   private val financeRepo: InventoryAndFinanceRepository,
+  private val aiLocationRepo: AiAndLocationRepository,
   val currentUserId: String,
   private val onboardingDraft: OnboardingDraft? = null,
 ) : ViewModel() {
 
   private val _feedbackMessage = MutableStateFlow<String?>(null)
   val feedbackMessage: StateFlow<String?> = _feedbackMessage.asStateFlow()
+
+  private val _deviceLocationState = MutableStateFlow<UiState<GeoPoint?>?>(null)
+  val deviceLocationState: StateFlow<UiState<GeoPoint?>?> = _deviceLocationState.asStateFlow()
+
+  private val _geocodedPins = MutableStateFlow<Map<String, GeoPoint>>(emptyMap())
+  val geocodedPins: StateFlow<Map<String, GeoPoint>> = _geocodedPins.asStateFlow()
+
+  private val _triageState = MutableStateFlow<UiState<ServiceTriageAdvice>?>(null)
+  val triageState: StateFlow<UiState<ServiceTriageAdvice>?> = _triageState.asStateFlow()
+
+  private val _mapsGroundedState = MutableStateFlow<UiState<MapsGroundedAnswer>?>(null)
+  val mapsGroundedState: StateFlow<UiState<MapsGroundedAnswer>?> = _mapsGroundedState.asStateFlow()
+
+  val isMapsSdkConfigured: Boolean
+    get() = aiLocationRepo.isMapsSdkKeyConfigured()
 
   private val _workspaceRoleOverride = MutableStateFlow<UserRole?>(null)
   val workspaceRoleOverride: StateFlow<UserRole?> = _workspaceRoleOverride.asStateFlow()
@@ -678,6 +698,86 @@ class SsmsViewModel(
 
   fun markNotificationSeen(notificationId: String) = viewModelScope.launch {
     profileRepo.markNotificationSeen(notificationId)
+  }
+
+  fun refreshDeviceLocation() = viewModelScope.launch {
+    _deviceLocationState.value = UiState.Loading
+    aiLocationRepo.getCurrentDeviceLocation()
+      .onSuccess { pt ->
+        _deviceLocationState.value = UiState.Success(pt)
+        _feedbackMessage.value = "Device location updated."
+      }
+      .onFailure { err ->
+        _deviceLocationState.value = UiState.Error(err.localizedMessage ?: "Location unavailable.")
+      }
+  }
+
+  fun geocodeAddressesForMap(items: List<Pair<String, String>>) = viewModelScope.launch {
+    val existing = _geocodedPins.value
+    val pending = items.filter { (key, addr) -> addr.isNotBlank() && !existing.containsKey(key) }
+    if (pending.isEmpty()) return@launch
+    val updated = existing.toMutableMap()
+    pending.take(15).forEach { (key, addr) ->
+      aiLocationRepo.geocodeAddress(addr, key)?.let { pt ->
+        updated[key] = pt
+      }
+    }
+    _geocodedPins.value = updated
+  }
+
+  fun runServiceTriage(
+    category: ServiceCategory,
+    symptomDescription: String,
+    applianceSummary: String?,
+  ) = viewModelScope.launch {
+    _triageState.value = UiState.Loading
+    aiLocationRepo.analyzeServiceIssue(
+      role = actorRole(),
+      category = category,
+      symptomDescription = symptomDescription,
+      applianceSummary = applianceSummary,
+    )
+      .onSuccess { advice -> _triageState.value = UiState.Success(advice) }
+      .onFailure { err ->
+        _triageState.value = UiState.Error(err.localizedMessage ?: "Diagnostic request failed.")
+      }
+  }
+
+  fun runMapsGroundedQuery(
+    query: String,
+    anchorAddress: String?,
+    useDeviceLocation: Boolean,
+  ) = viewModelScope.launch {
+    _mapsGroundedState.value = UiState.Loading
+    val anchorPoint =
+      when {
+        useDeviceLocation -> {
+          val current = (_deviceLocationState.value as? UiState.Success)?.data
+          current ?: aiLocationRepo.getCurrentDeviceLocation().getOrNull()?.also {
+            _deviceLocationState.value = UiState.Success(it)
+          }
+        }
+        !anchorAddress.isNullOrBlank() -> {
+          _geocodedPins.value[anchorAddress] ?: aiLocationRepo.geocodeAddress(anchorAddress, anchorAddress)
+        }
+        else -> null
+      }
+
+    aiLocationRepo.askMapsGroundedAssistant(
+      query = query,
+      role = actorRole(),
+      anchorPoint = anchorPoint,
+      anchorAddressHint = anchorAddress,
+    )
+      .onSuccess { answer -> _mapsGroundedState.value = UiState.Success(answer) }
+      .onFailure { err ->
+        _mapsGroundedState.value = UiState.Error(err.localizedMessage ?: "Maps-grounded search failed.")
+      }
+  }
+
+  fun clearAiStates() {
+    _triageState.value = null
+    _mapsGroundedState.value = null
   }
 
   private companion object {

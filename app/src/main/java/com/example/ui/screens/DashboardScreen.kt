@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Engineering
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HomeRepairService
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PendingActions
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WarningAmber
@@ -110,6 +112,7 @@ fun DashboardScreen(
   onOpenJobs: () -> Unit,
   onOpenFinance: () -> Unit = {},
   onOpenDirectory: () -> Unit = {},
+  onOpenAiAndMap: () -> Unit = {},
   onSeedStarterData: () -> Unit,
 ) {
   val context = LocalContext.current
@@ -311,6 +314,47 @@ fun DashboardScreen(
           QuickNavTileCard(tile = tile, modifier = Modifier.weight(1f))
         }
         if (pair.size == 1) Spacer(Modifier.weight(1f))
+      }
+    }
+
+    item {
+      Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier =
+          Modifier.fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onOpenAiAndMap)
+            .testTag("dashboard_ai_maps_card"),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(14.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.AutoAwesome,
+            contentDescription = "AI & Google Maps Hub",
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          )
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "Dispatch Map & AI Locator",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Text(
+              text = "Live job pins, turn-by-turn directions, Gemini diagnostics & Google Maps supply search",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+            )
+          }
+          Icon(
+            imageVector = Icons.Filled.Map,
+            contentDescription = "Open Map",
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          )
+        }
       }
     }
 

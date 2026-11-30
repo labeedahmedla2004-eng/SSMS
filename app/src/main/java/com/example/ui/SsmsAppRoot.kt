@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Dashboard
@@ -77,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.AiAndLocationRepository
 import com.example.data.AuthAndProfileRepository
 import com.example.data.InventoryAndFinanceRepository
 import com.example.data.OperationsRepository
@@ -87,6 +89,7 @@ import com.example.domain.RequestStatus
 import com.example.domain.UserRole
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.signOut
+import com.example.ui.screens.AiAndMapsScreen
 import com.example.ui.screens.BookingAndRequestsScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.DirectoryAndSettingsScreen
@@ -106,6 +109,7 @@ private enum class SsmsDestination {
   JOBS,
   FINANCE,
   DIRECTORY,
+  ASSISTANT,
 }
 
 private data class RoleNavItem(
@@ -220,6 +224,7 @@ private fun SsmsAuthenticatedShell(
             profileRepo = AuthAndProfileRepository(context),
             opsRepo = OperationsRepository(context),
             financeRepo = InventoryAndFinanceRepository(context),
+            aiLocationRepo = AiAndLocationRepository(context),
             currentUserId = uid,
             onboardingDraft = onboardingDraft,
           )
@@ -251,6 +256,10 @@ private fun SsmsAuthenticatedShell(
   val auditLogs by viewModel.auditLogs.collectAsStateWithLifecycle()
   val feedbackMessage by viewModel.feedbackMessage.collectAsStateWithLifecycle()
   val workspaceOverride by viewModel.workspaceRoleOverride.collectAsStateWithLifecycle()
+  val deviceLocationState by viewModel.deviceLocationState.collectAsStateWithLifecycle()
+  val geocodedPins by viewModel.geocodedPins.collectAsStateWithLifecycle()
+  val triageState by viewModel.triageState.collectAsStateWithLifecycle()
+  val mapsGroundedState by viewModel.mapsGroundedState.collectAsStateWithLifecycle()
 
   val snackbarHostState = remember { SnackbarHostState() }
   LaunchedEffect(feedbackMessage) {
@@ -264,6 +273,8 @@ private fun SsmsAuthenticatedShell(
   var currentDestination by rememberSaveable { mutableStateOf(SsmsDestination.DASHBOARD) }
   var requestedDirectoryTab by rememberSaveable { mutableIntStateOf(0) }
   var requestedDirectoryTabNonce by rememberSaveable { mutableIntStateOf(0) }
+  var prefilledAnchorAddress by rememberSaveable { mutableStateOf<String?>(null) }
+  var prefilledAssistantNonce by rememberSaveable { mutableIntStateOf(0) }
   var roleMenuExpanded by remember { mutableStateOf(false) }
 
   if (currentDestination != SsmsDestination.DASHBOARD) {
@@ -326,7 +337,7 @@ private fun SsmsAuthenticatedShell(
   }
 
   LaunchedEffect(effectiveRole, roleNavItems) {
-    if (roleNavItems.none { it.destination == currentDestination }) {
+    if (currentDestination != SsmsDestination.ASSISTANT && roleNavItems.none { it.destination == currentDestination }) {
       currentDestination = SsmsDestination.DASHBOARD
     }
   }
@@ -422,6 +433,19 @@ private fun SsmsAuthenticatedShell(
                   }
                 }
               }
+            }
+
+            IconButton(
+              onClick = { currentDestination = SsmsDestination.ASSISTANT },
+              modifier = Modifier.testTag("assistant_top_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Filled.AutoAwesome,
+                contentDescription = "AI Assistant & Dispatch Map",
+                tint =
+                  if (currentDestination == SsmsDestination.ASSISTANT) MaterialTheme.colorScheme.primary
+                  else MaterialTheme.colorScheme.onSurfaceVariant,
+              )
             }
 
             IconButton(
@@ -631,6 +655,7 @@ private fun SsmsAuthenticatedShell(
                         requestedDirectoryTabNonce++
                         currentDestination = SsmsDestination.DIRECTORY
                       },
+                      onOpenAiAndMap = { currentDestination = SsmsDestination.ASSISTANT },
                       onSeedStarterData = { viewModel.seedStarterData() },
                     )
                   }
@@ -698,6 +723,11 @@ private fun SsmsAuthenticatedShell(
                       },
                       onSubmitReview = { job, rating, comment ->
                         viewModel.submitReview(job, rating, comment)
+                      },
+                      onFindNearbySupply = { address ->
+                        prefilledAnchorAddress = address
+                        prefilledAssistantNonce++
+                        currentDestination = SsmsDestination.ASSISTANT
                       },
                     )
                   }
@@ -784,6 +814,29 @@ private fun SsmsAuthenticatedShell(
                       },
                       onMarkNotificationSeen = { notifId ->
                         viewModel.markNotificationSeen(notifId)
+                      },
+                    )
+                  }
+
+                  SsmsDestination.ASSISTANT -> {
+                    AiAndMapsScreen(
+                      effectiveRole = effectiveRole,
+                      jobs = jobsList,
+                      requests = requestsList,
+                      addresses = addresses,
+                      appliances = appliances,
+                      isMapsSdkConfigured = viewModel.isMapsSdkConfigured,
+                      deviceLocationState = deviceLocationState,
+                      geocodedPins = geocodedPins,
+                      triageState = triageState,
+                      mapsGroundedState = mapsGroundedState,
+                      prefilledAnchorAddress = prefilledAnchorAddress,
+                      prefilledQueryNonce = prefilledAssistantNonce,
+                      onRequestDeviceLocation = { viewModel.refreshDeviceLocation() },
+                      onGeocodeAddresses = { items -> viewModel.geocodeAddressesForMap(items) },
+                      onRunTriage = { cat, desc, app -> viewModel.runServiceTriage(cat, desc, app) },
+                      onRunMapsGroundedQuery = { q, addr, useGps ->
+                        viewModel.runMapsGroundedQuery(q, addr, useGps)
                       },
                     )
                   }

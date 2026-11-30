@@ -17,10 +17,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Engineering
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.domain.JobPartUsage
@@ -76,7 +79,9 @@ fun JobsAndExecutionScreen(
   onUpdateJobExecution: (WorkOrderJob, JobStatus, Boolean, String, String, String, String, List<String>) -> Unit,
   onConsumePart: (WorkOrderJob, SparePart, Long) -> Unit,
   onSubmitReview: (WorkOrderJob, Long, String) -> Unit,
+  onFindNearbySupply: (String) -> Unit = {},
 ) {
+  val context = LocalContext.current
   var searchQuery by remember { mutableStateOf("") }
   var statusFilter by remember { mutableStateOf<JobStatus?>(null) }
   var assignTarget by remember { mutableStateOf<WorkOrderJob?>(null) }
@@ -187,30 +192,58 @@ fun JobsAndExecutionScreen(
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.secondary,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              OutlinedButton(
-                onClick = { onSelectJob(job.id) },
-                modifier = Modifier.testTag("open_job_detail_${job.referenceCode}"),
-              ) {
-                Text("Open Job")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              item {
+                OutlinedButton(
+                  onClick = { onSelectJob(job.id) },
+                  modifier = Modifier.testTag("open_job_detail_${job.referenceCode}"),
+                ) {
+                  Text("Open Job")
+                }
+              }
+              if (job.serviceAddress.isNotBlank()) {
+                item {
+                  OutlinedButton(
+                    onClick = { openGoogleMapsQuery(context, job.serviceAddress) },
+                    modifier = Modifier.testTag("directions_job_${job.referenceCode}"),
+                  ) {
+                    Icon(Icons.Filled.Directions, contentDescription = "Directions")
+                    Text(" Map", modifier = Modifier.padding(start = 4.dp))
+                  }
+                }
+                if (effectiveRole != UserRole.CUSTOMER) {
+                  item {
+                    OutlinedButton(
+                      onClick = { onFindNearbySupply(job.serviceAddress) },
+                      modifier = Modifier.testTag("supply_job_${job.referenceCode}"),
+                    ) {
+                      Icon(Icons.Filled.Storefront, contentDescription = "Nearby supply")
+                      Text(" Supply", modifier = Modifier.padding(start = 4.dp))
+                    }
+                  }
+                }
               }
               if (effectiveRole in setOf(UserRole.ADMINISTRATOR, UserRole.MANAGER) &&
                 job.statusEnum !in setOf(JobStatus.PAID, JobStatus.CANCELLED, JobStatus.INVOICED)
               ) {
-                Button(
-                  onClick = { assignTarget = job },
-                  modifier = Modifier.testTag("assign_tech_btn_${job.referenceCode}"),
-                ) {
-                  Icon(Icons.Filled.Engineering, contentDescription = null)
-                  Text(" Assign", modifier = Modifier.padding(start = 4.dp))
+                item {
+                  Button(
+                    onClick = { assignTarget = job },
+                    modifier = Modifier.testTag("assign_tech_btn_${job.referenceCode}"),
+                  ) {
+                    Icon(Icons.Filled.Engineering, contentDescription = null)
+                    Text(" Assign", modifier = Modifier.padding(start = 4.dp))
+                  }
                 }
               }
               if (effectiveRole == UserRole.CUSTOMER &&
                 job.statusEnum in setOf(JobStatus.COMPLETED, JobStatus.INVOICED, JobStatus.PAID)
               ) {
-                Button(onClick = { reviewTarget = job }) {
-                  Icon(Icons.Filled.Star, contentDescription = null)
-                  Text(" Rate Service", modifier = Modifier.padding(start = 4.dp))
+                item {
+                  Button(onClick = { reviewTarget = job }) {
+                    Icon(Icons.Filled.Star, contentDescription = null)
+                    Text(" Rate Service", modifier = Modifier.padding(start = 4.dp))
+                  }
                 }
               }
             }
