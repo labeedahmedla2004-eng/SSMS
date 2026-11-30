@@ -162,20 +162,38 @@ class AuthAndProfileRepository(
     customerType: CustomerType,
     companyName: String?,
     contactPerson: String?,
+    available: Boolean = true,
+    technicianType: TechnicianType? = null,
+    skills: List<String> = emptyList(),
   ): Result<Unit> =
     try {
       val uid = requireUserId()
       require(displayName.isNotBlank()) { "Display name is required." }
+      val cleanedSkills = skills.map { it.trim() }.filter { it.isNotBlank() }.take(15)
       val updates =
         mutableMapOf<String, Any>(
           "displayName" to displayName.trim().take(120),
           "phone" to phone.trim().take(40),
           "customerType" to customerType.name,
+          "available" to available,
+          "skills" to cleanedSkills,
+          "companyName" to (companyName?.trim()?.takeIf { it.isNotBlank() }?.take(150) ?: FieldValue.delete()),
+          "contactPerson" to (contactPerson?.trim()?.takeIf { it.isNotBlank() }?.take(120) ?: FieldValue.delete()),
+          "technicianType" to (technicianType?.name ?: FieldValue.delete()),
           "updatedAt" to FieldValue.serverTimestamp(),
         )
-      if (!companyName.isNullOrBlank()) updates["companyName"] = companyName.trim().take(150)
-      if (!contactPerson.isNullOrBlank()) updates["contactPerson"] = contactPerson.trim().take(120)
       db.collection("users").document(uid).update(updates).await()
+
+      // Sync availability if user also has a Technician directory record
+      val matchingTechs = db.collection("technicians").whereEqualTo("userId", uid).get().await()
+      matchingTechs.documents.forEach { doc ->
+        doc.reference.update(
+          mapOf(
+            "available" to available,
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        ).await()
+      }
       Result.success(Unit)
     } catch (e: CancellationException) {
       throw e

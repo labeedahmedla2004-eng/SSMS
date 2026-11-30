@@ -405,7 +405,7 @@ service cloud.firestore {
                            request.auth.uid == userId &&
                            incoming().role == existing().role &&
                            incoming().active == existing().active &&
-                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'customerType', 'companyName', 'contactPerson', 'available', 'updatedAt'])
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'customerType', 'companyName', 'contactPerson', 'technicianType', 'skills', 'available', 'updatedAt'])
                          )
                        );
 

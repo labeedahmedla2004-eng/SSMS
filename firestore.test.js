@@ -122,6 +122,21 @@ test("Customer registration prevents role escalation and ghost/future-timestamp 
     })
   );
 
+  // Valid personal + role-specific self-update
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      displayName: "Alice Commercial",
+      phone: "555-1999",
+      customerType: "COMMERCIAL",
+      companyName: "Alice Cafe",
+      contactPerson: "Alice",
+      technicianType: "FREELANCE",
+      skills: ["Refrigerator", "Plumbing"],
+      available: false,
+      updatedAt: pastTime(500),
+    })
+  );
+
   // Reject self-escalation on update
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).update({

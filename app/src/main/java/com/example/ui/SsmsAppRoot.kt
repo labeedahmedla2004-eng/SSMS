@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
 import androidx.compose.material.icons.filled.Build
@@ -58,6 +59,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -260,6 +262,8 @@ private fun SsmsAuthenticatedShell(
   }
 
   var currentDestination by rememberSaveable { mutableStateOf(SsmsDestination.DASHBOARD) }
+  var requestedDirectoryTab by rememberSaveable { mutableIntStateOf(0) }
+  var requestedDirectoryTabNonce by rememberSaveable { mutableIntStateOf(0) }
   var roleMenuExpanded by remember { mutableStateOf(false) }
 
   if (currentDestination != SsmsDestination.DASHBOARD) {
@@ -421,7 +425,25 @@ private fun SsmsAuthenticatedShell(
             }
 
             IconButton(
-              onClick = { currentDestination = SsmsDestination.DIRECTORY },
+              onClick = {
+                requestedDirectoryTab = 0
+                requestedDirectoryTabNonce++
+                currentDestination = SsmsDestination.DIRECTORY
+              },
+              modifier = Modifier.testTag("profile_top_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Filled.AccountCircle,
+                contentDescription = "My Profile",
+              )
+            }
+
+            IconButton(
+              onClick = {
+                requestedDirectoryTab = 1
+                requestedDirectoryTabNonce++
+                currentDestination = SsmsDestination.DIRECTORY
+              },
               modifier = Modifier.testTag("notifications_bell_button"),
             ) {
               BadgedBox(
@@ -604,7 +626,11 @@ private fun SsmsAuthenticatedShell(
                       onQuickBook = { currentDestination = SsmsDestination.BOOKINGS },
                       onOpenJobs = { currentDestination = SsmsDestination.JOBS },
                       onOpenFinance = { currentDestination = SsmsDestination.FINANCE },
-                      onOpenDirectory = { currentDestination = SsmsDestination.DIRECTORY },
+                      onOpenDirectory = {
+                        requestedDirectoryTab = 0
+                        requestedDirectoryTabNonce++
+                        currentDestination = SsmsDestination.DIRECTORY
+                      },
                       onSeedStarterData = { viewModel.seedStarterData() },
                     )
                   }
@@ -730,8 +756,10 @@ private fun SsmsAuthenticatedShell(
                       allUsers = allUsers,
                       auditLogs = auditLogs,
                       notifications = notifications,
-                      onUpdateProfile = { name, phone, type, company, contact ->
-                        viewModel.updateProfile(name, phone, type, company, contact)
+                      requestedTab = requestedDirectoryTab,
+                      requestedTabNonce = requestedDirectoryTabNonce,
+                      onUpdateProfile = { name, phone, type, company, contact, available, techType, skillsCsv ->
+                        viewModel.updateProfile(name, phone, type, company, contact, available, techType, skillsCsv)
                       },
                       onAddAddress = { label, street, city, notes, isDefault ->
                         viewModel.addAddress(label, street, city, notes, isDefault)

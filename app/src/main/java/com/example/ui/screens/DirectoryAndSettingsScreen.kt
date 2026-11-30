@@ -34,6 +34,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,7 +79,9 @@ fun DirectoryAndSettingsScreen(
   allUsers: List<UserProfile>,
   auditLogs: List<AuditLog>,
   notifications: List<AppNotification>,
-  onUpdateProfile: (String, String, CustomerType, String?, String?) -> Unit,
+  requestedTab: Int = 0,
+  requestedTabNonce: Int = 0,
+  onUpdateProfile: (String, String, CustomerType, String?, String?, Boolean, TechnicianType?, String) -> Unit,
   onAddAddress: (String, String, String, String?, Boolean) -> Unit,
   onAddAppliance: (ApplianceCategory, String, String, String, String?, String?, String?, String?) -> Unit,
   onSaveCustomerRecord: (String, CustomerType, String?, String?, String, String?, String) -> Unit,
@@ -90,7 +93,12 @@ fun DirectoryAndSettingsScreen(
   onUpdateUserRole: (String, UserRole, Boolean) -> Unit,
   onMarkNotificationSeen: (String) -> Unit,
 ) {
-  var selectedTab by remember { mutableIntStateOf(0) }
+  var selectedTab by remember { mutableIntStateOf(requestedTab) }
+  LaunchedEffect(requestedTabNonce, requestedTab) {
+    if (requestedTabNonce > 0) {
+      selectedTab = requestedTab
+    }
+  }
   var showAddressDialog by remember { mutableStateOf(false) }
   var showApplianceDialog by remember { mutableStateOf(false) }
   var showCustomerDialog by remember { mutableStateOf(false) }
@@ -115,7 +123,13 @@ fun DirectoryAndSettingsScreen(
       when (selectedTab) {
         0 -> {
           item {
-            ProfileEditorCard(profile = profile, onSave = onUpdateProfile)
+            UserProfilePanel(
+              profile = profile,
+              effectiveRole = effectiveRole,
+              addressesCount = addresses.size,
+              appliancesCount = appliances.size,
+              onSaveProfile = onUpdateProfile,
+            )
           }
           item {
             SectionHeader(
@@ -437,42 +451,6 @@ fun DirectoryAndSettingsScreen(
         showServiceDialog = false
       },
     )
-  }
-}
-
-@Composable
-private fun ProfileEditorCard(
-  profile: UserProfile?,
-  onSave: (String, String, CustomerType, String?, String?) -> Unit,
-) {
-  var name by remember(profile?.userId) { mutableStateOf(profile?.displayName ?: "") }
-  var phone by remember(profile?.userId) { mutableStateOf(profile?.phone ?: "") }
-  var custType by remember(profile?.userId) { mutableStateOf(profile?.customerTypeEnum ?: CustomerType.RESIDENTIAL) }
-  var company by remember(profile?.userId) { mutableStateOf(profile?.companyName ?: "") }
-  var contact by remember(profile?.userId) { mutableStateOf(profile?.contactPerson ?: "") }
-
-  Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text("My Profile (${profile?.roleEnum?.label ?: "Customer"})", style = MaterialTheme.typography.titleMedium)
-      Text(profile?.email ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CustomerType.entries.forEach { t ->
-          FilterChip(selected = custType == t, onClick = { custType = t }, label = { Text(t.label) })
-        }
-      }
-      OutlinedTextField(name, { name = it }, label = { Text("Display Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-      OutlinedTextField(phone, { phone = it }, label = { Text("Phone Number") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-      if (custType == CustomerType.COMMERCIAL) {
-        OutlinedTextField(company, { company = it }, label = { Text("Organization / Company Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(contact, { contact = it }, label = { Text("Contact Person") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-      }
-      Button(
-        onClick = { onSave(name, phone, custType, company.ifBlank { null }, contact.ifBlank { null }) },
-        modifier = Modifier.testTag("save_profile_button"),
-      ) {
-        Text("Save Profile")
-      }
-    }
   }
 }
 

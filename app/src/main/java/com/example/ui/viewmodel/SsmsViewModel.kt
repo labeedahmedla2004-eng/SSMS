@@ -296,9 +296,25 @@ class SsmsViewModel(
     customerType: CustomerType,
     companyName: String?,
     contactPerson: String?,
+    available: Boolean = true,
+    technicianType: TechnicianType? = null,
+    skillsCsv: String = "",
   ) = viewModelScope.launch {
-    profileRepo.updateOwnProfile(displayName, phone, customerType, companyName, contactPerson)
-      .onSuccess { _feedbackMessage.value = "Profile updated." }
+    val parsedSkills = skillsCsv.split(",").map { it.trim() }.filter { it.isNotBlank() }
+    profileRepo.updateOwnProfile(
+      displayName = displayName,
+      phone = phone,
+      customerType = customerType,
+      companyName = companyName,
+      contactPerson = contactPerson,
+      available = available,
+      technicianType = technicianType,
+      skills = parsedSkills,
+    )
+      .onSuccess {
+        profileRepo.recordAuditLog(actorName(), actorRole(), "UPDATE_PROFILE", "USER", currentUserId, "Updated profile details")
+        _feedbackMessage.value = "Profile updated."
+      }
       .onFailure { _feedbackMessage.value = it.localizedMessage ?: "Update failed" }
   }
 
