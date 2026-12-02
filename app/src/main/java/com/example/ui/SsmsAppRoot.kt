@@ -649,6 +649,10 @@ private fun SsmsAuthenticatedShell(
                       technicians = technicians,
                       onQuickBook = { currentDestination = SsmsDestination.BOOKINGS },
                       onOpenJobs = { currentDestination = SsmsDestination.JOBS },
+                      onOpenJobDetail = { jobId ->
+                        viewModel.selectJob(jobId)
+                        currentDestination = SsmsDestination.JOBS
+                      },
                       onOpenFinance = { currentDestination = SsmsDestination.FINANCE },
                       onOpenDirectory = {
                         requestedDirectoryTab = 0
